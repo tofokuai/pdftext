@@ -1,0 +1,31 @@
+name: build
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Checkout vcpkg at pinned baseline
+        run: |
+          git clone --depth 1 https://github.com/microsoft/vcpkg ${{ github.workspace }}\vcpkg
+          git -C ${{ github.workspace }}\vcpkg fetch --depth 1 origin 44a1e4eca5211434b5fefcc25a69bba246c3f861
+          git -C ${{ github.workspace }}\vcpkg checkout 44a1e4eca5211434b5fefcc25a69bba246c3f861
+          & ${{ github.workspace }}\vcpkg\bootstrap-vcpkg.bat
+
+      - name: Configure
+        run: cmake -S . -B build -A x64
+          -DCMAKE_TOOLCHAIN_FILE=${{ github.workspace }}/vcpkg/scripts/buildsystems/vcpkg.cmake
+          -DVCPKG_TARGET_TRIPLET=x64-windows-static
+
+      - name: Build
+        run: cmake --build build --config Release
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pdftext-win-x64
+          path: build/Release/pdftext.exe
